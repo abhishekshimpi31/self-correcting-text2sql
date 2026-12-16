@@ -1,0 +1,106 @@
+domain: sales
+
+tables:
+  - name: customers
+    table_role: dimension
+    primary_key: customer_id
+    short_description: "customer profiles and regions" # Used in 1-line contextual chunk headers
+    description: "Stores customer profiles, buyer names, and geographic sales regions."
+    columns:
+      - name: customer_id
+        type: INTEGER
+        description: "Unique identifier for each customer."
+        embed: false # Technical primary key: kept in parent_table payload only
+        profile: none
+      - name: customer_name
+        type: VARCHAR
+        synonyms: ["buyer", "client", "customer", "buyer name"]
+        description: "First name of the customer or buyer."
+        embed: true
+        profile: none # High-cardinality / PII: skip distinct value profiling
+      - name: region
+        type: VARCHAR
+        synonyms: ["geography", "location", "territory", "market"]
+        description: "Geographic sales region for the customer."
+        embed: true
+        profile: distinct_values # Auto-profile allowed values from DuckDB
+    relationships: [] # Dimension hub: no outbound many_to_one expansion
+    kpis: []
+
+  - name: orders
+    table_role: fact
+    primary_key: order_id
+    short_description: "customer purchase transactions" # Used in 1-line contextual chunk headers
+    description: "Stores customer purchase transactions, products bought, gross prices, discounts, and fulfillment status."
+    columns:
+      - name: order_id
+        type: INTEGER
+        description: "Unique identifier for each order."
+        embed: false # Technical primary key: kept in parent_table payload only
+        profile: none
+      - name: customer_id
+        type: INTEGER
+        description: "Foreign key referencing customers.customer_id."
+        embed: false # Technical foreign key: avoids pulling orders on customer-only queries
+        profile: none
+      - name: product
+        type: VARCHAR
+        synonyms: ["item", "merchandise", "goods", "device"]
+        description: "Product item purchased in the order."
+        embed: true
+        profile: distinct_values
+      - name: amount
+        type: DOUBLE
+        synonyms: ["gross price", "list price", "order value", "price"]
+        description: "Gross list price in USD before discounts."
+        calculation_logic: "Raw unit order price prior to applying discount_pct."
+        embed: true
+        profile: min_max
+      - name: discount_pct
+        type: DOUBLE
+        synonyms: ["discount", "discount rate", "markdown", "rebate"]
+        description: "Percentage discount applied to the order (0 to 100)."
+        calculation_logic: "Stored as a whole percentage (e.g., 10 means 10%). Net order value is amount * (1 - discount_pct / 100.0)."
+        embed: true
+        profile: min_max
+      - name: status
+        type: VARCHAR
+        synonyms: ["order status", "fulfillment state", "payment status"]
+        description: "Current fulfillment state of the order."
+        calculation_logic: "'completed' orders count toward net_revenue; 'refunded' orders count toward refund_loss; 'pending' orders are excluded from both."
+        embed: true
+        profile: distinct_values
+      # Example template for adding a date or business-key column later:
+      # - name: order_date
+      #   type: DATE
+      #   synonyms: ["purchase date", "transaction date"]
+      #   description: "Date when the customer placed the order."
+      #   embed: true
+      #   profile: min_max
+      # - name: invoice_number
+      #   type: VARCHAR
+      #   description: "Customer-facing invoice reference number."
+      #   embed: true # Business identifier users search by: keep embedded
+      #   profile: none
+    relationships:
+      - target_table: customers
+        cardinality: many_to_one
+        join_type: "LEFT JOIN"
+        join_sql: "orders.customer_id = customers.customer_id"
+        description: "Links each order to its customer profile (name and region)."
+    kpis:
+      - name: net_revenue
+        synonyms: ["net sales", "total revenue", "customer spending", "earnings", "spent"]
+        description: "Actual money earned after discounts, counting only completed orders."
+        sql_formula: "SUM(orders.amount * (1 - orders.discount_pct / 100.0))"
+        filter_sql: "orders.status = 'completed'"
+        embed: true
+      - name: refund_loss
+        synonyms: ["refunds", "returned money", "lost revenue", "returns"]
+        description: "Total gross amount lost from refunded orders."
+        sql_formula: "SUM(orders.amount)"
+        filter_sql: "orders.status = 'refunded'"
+        embed: true
+
+# Reserved for future cross-table KPIs that combine 2+ fact tables (e.g., orders + ad_spend)
+derived_metrics: []

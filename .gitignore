@@ -1,0 +1,42 @@
+# Environments & secrets
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+env/
+
+# Local databases & vector store artifacts
+*.duckdb
+*.duckdb.wal
+*.duckdb.tmp
+qdrant_db/
+
+# Logs
+*.log
+logs/
+
+# Python build, cache & test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local model caches (if downloaded into project dir)
+.cache/
+fastembed_cache/
+
+# IDE & OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "54f13e5d-ada6-5d93-8c7a-2d9f6cf82696",
+    "page_content": "Table: customers\nDescription: Stores customer profiles, buyer names, and geographic regions.\nColumns:\n- customer_id (INTEGER): Unique ID for each customer.\n- customer_name (VARCHAR): First name of the customer or buyer.\n- region (VARCHAR): Geographic region (Europe, North America, Asia).",
+    "metadata": {
+      "doc_type": "table",
+      "domain": "sales",
+      "name": "customers",
+      "primary_key": "customer_id"
+    }
+  },
+  {
+    "id": "b323ea2e-c0d6-5f51-b98f-6b6fb04cde10",
+    "page_content": "Table: orders\nDescription: Stores customer purchase transactions, products bought, prices, discounts, and fulfillment status.\nColumns:\n- order_id (INTEGER): Unique ID for each order.\n- customer_id (INTEGER): Foreign key linking to customers.customer_id.\n- product (VARCHAR): Item purchased (Laptop, Mouse, Monitor, Keyboard).\n- amount (DOUBLE): Gross list price in USD before discount.\n- discount_pct (DOUBLE): Discount percentage applied (0 to 100).\n- status (VARCHAR): Order status: completed, pending, or refunded.",
+    "metadata": {
+      "doc_type": "table",
+      "domain": "sales",
+      "name": "orders",
+      "primary_key": "order_id"
+    }
+  },
+  {
+    "id": "c944200d-ea63-5683-93d4-9751c1b0b249",
+    "page_content": "Join: orders_to_customers (orders to customers)\nDescription: Links orders to customers. Use whenever a query needs customer name or region alongside order amounts, products, or spending.\nSQL: LEFT JOIN customers ON orders.customer_id = customers.customer_id",
+    "metadata": {
+      "doc_type": "join",
+      "domain": "sales",
+      "name": "orders_to_customers",
+      "left_table": "orders",
+      "right_table": "customers",
+      "join_sql": "orders.customer_id = customers.customer_id"
+    }
+  },
+  {
+    "id": "05f82b61-0c5b-5be9-9ff6-aff1595b7d37",
+    "page_content": "KPI: net_revenue\nSynonyms: net sales, total revenue, customer spending, earnings, spent\nDescription: Actual money earned after discounts, counting only completed orders.\nFormula: SUM(orders.amount * (1 - orders.discount_pct / 100.0))\nFilter: orders.status = 'completed'",
+    "metadata": {
+      "doc_type": "kpi",
+      "domain": "sales",
+      "name": "net_revenue",
+      "sql_formula": "SUM(orders.amount * (1 - orders.discount_pct / 100.0))",
+      "filter_sql": "orders.status = 'completed'",
+      "required_tables": [
+        "orders"
+      ]
+    }
+  },
+  {
+    "id": "7ea5f024-28d8-5281-8760-1fc3e957ef4f",
+    "page_content": "KPI: refund_loss\nSynonyms: refunds, returned money, lost revenue\nDescription: Total gross amount lost from refunded orders.\nFormula: SUM(orders.amount)\nFilter: orders.status = 'refunded'",
+    "metadata": {
+      "doc_type": "kpi",
+      "domain": "sales",
+      "name": "refund_loss",
+      "sql_formula": "SUM(orders.amount)",
+      "filter_sql": "orders.status = 'refunded'",
+      "required_tables": [
+        "orders"
+      ]
+    }
+  }
+]
